@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/item_edit"
+        android:title="Edit" />
+    <item
+        android:id="@+id/item_delete"
+        android:title="Delete" />
+    <item
+        android:id="@+id/item_share"
+        android:title="Share">
+        <!-- Submenu: a menu inside a menu item -->
+        <menu>
+            <item
+                android:id="@+id/item_whatsapp"
+                android:title="WhatsApp" />
+            <item
+                android:id="@+id/item_email"
+                android:title="Email" />
+        </menu>
+    </item>
+</menu>
