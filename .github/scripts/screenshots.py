@@ -115,11 +115,18 @@ def q2():
 
 def q3():
     def type_name(name):
-        tap_node(by_id("etName"))
-        shell("input keyevent KEYCODE_MOVE_END")
-        shell("input keyevent " + " ".join(["KEYCODE_DEL"] * 20))
-        shell(f"input text {name}")
+        # A slow CI emulator can drop key presses, so check the field and retry
+        for _ in range(3):
+            tap_node(by_id("etName"))
+            shell("input keyevent KEYCODE_MOVE_END")
+            shell("input keyevent " + " ".join(["KEYCODE_DEL"] * 20))
+            shell(f"input text {name}")
+            time.sleep(1)
+            if by_id("etName").get("text") == name:
+                break
         hide_keyboard()
+        wait_for(lambda n: n.get("resource-id", "").endswith("/etName") and n.get("text") == name,
+                 f"'{name}' typed into the name field", timeout=10)
 
     def press(button, expected, shot):
         tap_node(by_text(button))
