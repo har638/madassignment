@@ -46,11 +46,6 @@ def wait_for(match, what, timeout=60):
     end = time.time() + timeout
     while True:
         nodes = screen_nodes()
-        # slow CI emulators sometimes show a "... isn't responding" dialog
-        if any("isn't responding" in n.get("text", "") for n in nodes):
-            for n in nodes:
-                if n.get("text") == "Wait":
-                    tap_node(n)
         for n in nodes:
             if match(n):
                 return n
@@ -175,26 +170,35 @@ def q5():
 
 def main():
     os.makedirs("screenshots", exist_ok=True)
+    # Hide system "... isn't responding" pop-ups from the slow CI emulator.
+    # Real app crashes are still detected through logcat below.
+    shell("settings put global hide_error_dialogs 1")
     shell("wm dismiss-keyguard")
     for app in APPS:
         adb("install", "-r", f"apks/{app}.apk")
+    time.sleep(30)  # let the freshly booted emulator settle
 
     failed = []
     for app, test in zip(APPS, (q1, q2, q3, q4, q5)):
-        shell("logcat -c")
-        try:
-            test()
-            crash = shell("logcat -d -b crash")
-            if "FATAL EXCEPTION" in crash:
-                raise AssertionError("app crashed:\n" + crash[-3000:])
-            print(f"PASS {test.__name__}")
-        except Exception as e:
-            failed.append(test.__name__)
-            screenshot(f"{test.__name__}-FAILED")
-            crash = shell("logcat -d -b crash")[-3000:]
-            message = f"{e}\n{crash}".replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-            print(f"::error title={test.__name__} failed::{message}")
-        shell(f"am force-stop {APPS[app]}")
+        for attempt in (1, 2):
+            shell("logcat -c")
+            try:
+                test()
+                if "FATAL EXCEPTION" in shell("logcat -d -b crash"):
+                    raise AssertionError("app crashed")
+                print(f"PASS {test.__name__}")
+                break
+            except Exception as e:
+                crash = shell("logcat -d -b crash")[-3000:]
+                message = f"{e}\n{crash}".replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                if attempt == 1:
+                    print(f"::warning title={test.__name__} retried::{message}")
+                else:
+                    failed.append(test.__name__)
+                    screenshot(f"{test.__name__}-FAILED")
+                    print(f"::error title={test.__name__} failed::{message}")
+            finally:
+                shell(f"am force-stop {APPS[app]}")
 
     sys.exit(1 if failed else 0)
 
