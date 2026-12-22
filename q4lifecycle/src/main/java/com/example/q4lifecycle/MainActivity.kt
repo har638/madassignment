@@ -8,9 +8,9 @@ import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
 
-    // Kept in the companion object so the history survives rotation
     companion object {
-        private val history = StringBuilder()
+        private const val TAG = "Lifecycle"      // Logcat filter: tag:Lifecycle
+        private val history = StringBuilder()    // on-screen list, survives rotation
     }
 
     private lateinit var tvLog: TextView
@@ -20,19 +20,49 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         tvLog = findViewById(R.id.tvLog)
+        Log.d(TAG, "onCreate called")
         show("onCreate")
     }
 
-    override fun onStart()   { super.onStart();   show("onStart") }
-    override fun onResume()  { super.onResume();  show("onResume") }
-    override fun onPause()   { super.onPause();   show("onPause") }
-    override fun onStop()    { super.onStop();    show("onStop") }
-    override fun onRestart() { super.onRestart(); show("onRestart") }
-    override fun onDestroy() { super.onDestroy(); show("onDestroy") }
+    override fun onStart() {
+        super.onStart()
+        Log.d(TAG, "onStart called")
+        show("onStart")
+    }
 
+    override fun onResume() {
+        super.onResume()
+        Log.d(TAG, "onResume called")
+        show("onResume")
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Log.d(TAG, "onPause called")
+        show("onPause")
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Log.d(TAG, "onStop called")
+        show("onStop")
+    }
+
+    override fun onRestart() {
+        super.onRestart()
+        Log.d(TAG, "onRestart called")
+        show("onRestart")
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        Log.d(TAG, "onDestroy called")
+        show("onDestroy")
+    }
+
+    // Also shows the calls on the phone screen
     private fun show(method: String) {
-        Log.d("Lifecycle", "$method called")     // see in Logcat
         history.appendLine("$method called")
-        tvLog.text = history                     // see on screen
+        tvLog.text = history
     }
 }
