@@ -71,6 +71,8 @@ jobs:
     name: Run apps on emulator
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # TEMPORARY: fetch screenshots for review
     steps:
       - uses: actions/checkout@v7
 
@@ -101,3 +103,17 @@ jobs:
         with:
           name: screenshots
           path: screenshots/
+
+      - name: TEMPORARY - publish screenshots as git blobs
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          list=""
+          for f in screenshots/*.png; do
+            sha=$(base64 -w0 "$f" | jq -Rs '{content: ., encoding: "base64"}' \
+              | gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            list="$list$sha=$(basename "$f");"
+          done
+          echo "::notice title=screenshot-blobs::$list"
